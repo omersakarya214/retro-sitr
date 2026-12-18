@@ -1,0 +1,20 @@
+<!DOCTYPE html><meta charset="utf-8"><title>test</title><pre id=o>running…</pre>
+<script>
+const o=document.getElementById('o'); const log=s=>o.textContent+="\n"+s;
+(async()=>{
+  try{
+    const r=await fetch("https://jsonblob.com/api/jsonBlob",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({votes:{}})});
+    log("jsonblob create: "+r.status+" loc="+r.headers.get("Location")+" xid="+r.headers.get("X-jsonblob-id"));
+    const id=r.headers.get("X-jsonblob-id")||((r.headers.get("Location")||"").split("/").pop());
+    const g=await fetch("https://jsonblob.com/api/jsonBlob/"+id,{headers:{"Accept":"application/json"}});
+    log("jsonblob get: "+g.status+" "+await g.text());
+    const p=await fetch("https://jsonblob.com/api/jsonBlob/"+id,{method:"PUT",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({votes:{a:1}})});
+    log("jsonblob put: "+p.status);
+    log("ID="+id);
+  }catch(e){log("jsonblob ERR "+e.message)}
+  try{const r=await fetch("https://ntfy.sh/sprintretro-q7k2m9x4vb8d-test/json?poll=1&since=all");log("ntfy get: "+r.status)}catch(e){log("ntfy get ERR "+e.message)}
+  try{const r=await fetch("https://ntfy.sh/sprintretro-q7k2m9x4vb8d-test",{method:"POST",body:"x"});log("ntfy post: "+r.status)}catch(e){log("ntfy post ERR "+e.message)}
+  try{const r=await fetch("https://ntfy.sh/sprintretro-q7k2m9x4vb8d-test",{method:"PUT",body:"x"});log("ntfy put: "+r.status)}catch(e){log("ntfy put ERR "+e.message)}
+  log("done");
+})();
+</script>
