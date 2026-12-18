@@ -12,5 +12,5 @@ Sonuç ekranında toplam katılımcı sayısı, her emojiyi kaç kişinin seçti
 
 ## Nasıl çalışır?
 - Tek dosya: `index.html`. Kurulum yok.
-- Cevaplar ücretsiz ve üyeliksiz [ntfy.sh](https://ntfy.sh) servisi üzerinden toplanır; mesajlar yaklaşık 12 saat saklanır.
+- Cevaplar ücretsiz Firebase Realtime Database üzerinde saklanır.
 - GitHub Pages ile yayınlanabilir: Settings → Pages → Branch: `main` / `(root)`.
