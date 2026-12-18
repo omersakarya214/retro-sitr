@@ -74,7 +74,22 @@
   .note:nth-child(3n){background:#ffd6e8;color:#4a1230}
   .empty{opacity:.75}
   .again{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6);margin:28px 0 40px}
+  #pdf{position:relative;width:760px;background:#fff;color:#2b1d33;padding:28px 34px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #pdf h1{font-size:28px;margin:0 0 4px;color:#e0457b;text-shadow:none;max-width:none}
+  #pdf .meta{color:#7a6b80;font-size:13px;margin-bottom:18px}
+  #pdf .tot{display:inline-block;background:#ffe3ee;color:#c2185b;border-radius:14px;padding:10px 18px;font-weight:800;font-size:18px;margin-bottom:18px}
+  #pdf .sec{border:1px solid #eee2ea;border-radius:14px;padding:14px 18px;margin-bottom:14px;page-break-inside:avoid}
+  #pdf h2{font-size:17px;margin:0 0 10px;color:#3a2340}
+  #pdf .r{display:grid;grid-template-columns:34px 92px 1fr 90px;align-items:center;gap:8px;margin:5px 0;font-size:14px}
+  #pdf .r .e{font-size:22px}
+  #pdf .tr{background:#f6eef3;border-radius:8px;height:14px;overflow:hidden}
+  #pdf .fl{background:linear-gradient(90deg,#ff7a59,#ff4f8b);height:100%;border-radius:8px}
+  #pdf .r b{text-align:right}
+  #pdf .avg{margin-top:8px;font-size:14px;color:#5a4a60}
+  #pdf .nt{background:#fff8d6;border-left:4px solid #ffc94d;border-radius:6px;padding:8px 12px;margin:6px 0;font-size:14px;white-space:pre-wrap;word-break:break-word;page-break-inside:avoid}
+  #pdf .none{color:#9a8ca0;font-size:14px}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
 <body>
 
@@ -137,7 +152,10 @@
     <div class="q"><h2>Bak kardeşim, yeni yıl… 🎆</h2><div class="notes" id="n5"></div></div>
   </div>
   <div class="err hidden" id="err"></div>
-  <button class="btn again" id="again">Tekrar oyla ↺</button>
+  <div class="row" style="margin:28px 0 40px">
+    <button class="btn" id="pdfBtn" style="margin:0">📄 PDF indir</button>
+    <button class="btn again" id="again" style="margin:0">Tekrar oyla ↺</button>
+  </div>
 </section>
 
 <script>
@@ -202,6 +220,36 @@ function nextText(q,skip){
 document.querySelectorAll("[data-next]").forEach(b=>b.onclick=()=>nextText(b.dataset.next,false));
 document.querySelectorAll("[data-skip]").forEach(b=>b.onclick=()=>nextText(b.dataset.skip,true));
 const _go=go; go=function(id){ _go(id); if(id==="q3") setTimeout(()=>$("t3").focus(),450); };
+$("pdfBtn").onclick=async()=>{
+  const b=$("pdfBtn"); b.textContent="Hazırlanıyor…"; b.disabled=true;
+  const list=lastList, now=new Date();
+  const sec=(q,title)=>{
+    const counts=Q[q].map(o=>list.filter(x=>x[q]===o.v).length), tot=counts.reduce((a,c)=>a+c,0)||1;
+    const vals=list.map(x=>x[q]).filter(Boolean);
+    const avg=vals.length? vals.reduce((a,c)=>a+c,0)/vals.length : 0;
+    return `<div class="sec"><h2>${title}</h2>`+Q[q].map((o,i)=>`<div class="r"><span class="e">${o.e}</span><span>${o.l}</span>
+      <div class="tr"><div class="fl" style="width:${counts[i]/tot*100}%"></div></div><b>${counts[i]} kişi · %${Math.round(counts[i]/tot*100)}</b></div>`).join("")
+      +(avg?`<div class="avg">Ekip ortalaması: ${Q[q][Math.round(avg)-1].e} ${Q[q][Math.round(avg)-1].l} (${avg.toFixed(1)} / 5)</div>`:"")+`</div>`;
+  };
+  const notes=(k,title)=>{
+    const items=list.filter(x=>x[k]).map(x=>x[k]);
+    return `<div class="sec"><h2>${title}</h2>`+(items.length?items.map(t=>`<div class="nt">${esc(t)}</div>`).join(""):'<div class="none">Yazı yok</div>')+`</div>`;
+  };
+  const el=document.createElement("div"); el.id="pdf";
+  el.innerHTML=`<h1>Sprint Retro Sonuçları 💓</h1>
+    <div class="meta">${now.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})} · ${now.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</div>
+    <div class="tot">${list.length} kişi oy kullandı</div>
+    ${sec("q1","Gününe nasıl başladın?")}${sec("q2","Genel olarak kendini nasıl hissediyorsun?")}
+    ${notes("c3","Senin için sprintler nasıl geçiyor? 💬")}${notes("c4","Sprintlerde iyileştirmek istediğin şeyler 💡")}${notes("c5","Bak kardeşim, yeni yıl… 🎆")}`;
+  const wrap=document.createElement("div"); wrap.style.cssText="position:fixed;left:-10000px;top:0";
+  wrap.appendChild(el); document.body.appendChild(wrap);
+  try{
+    if(!window.html2pdf) throw new Error("kütüphane yok");
+    await html2pdf().set({margin:[8,8,10,8],filename:"sprint-retro-sonuclari.pdf",image:{type:"jpeg",quality:0.95},
+      html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},jsPDF:{unit:"mm",format:"a4"},pagebreak:{mode:["css","avoid-all"]}}).from(el).save();
+  }catch(e){ alert("PDF oluşturulamadı ("+e.message+")"); }
+  wrap.remove(); b.textContent="📄 PDF indir"; b.disabled=false;
+};
 $("again").onclick=()=>{
   delete ans.q1; delete ans.q2; delete ans.q3; delete ans.q4; delete ans.q5; stop();
   $("t3").value=""; $("t4").value=""; $("t5").value="";
@@ -234,7 +282,9 @@ async function load(){
 }
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+let lastList=[];
 function draw(list){
+  lastList=list;
   $("total").textContent = list.length;
   $("count").textContent = list.length ? "" : "Henüz oy yok";
   [["q1","c1","m1"],["q2","c2","m2"]].forEach(([q,c,m])=>{
