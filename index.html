@@ -142,7 +142,7 @@
 
 <script>
 // Cevaplar ntfy.sh (ücretsiz, üyeliksiz) üzerinden toplanır; mesajlar ~12 saat saklanır.
-const TOPIC = "https://ntfy.sh/sprintretro-q7k2m9x4vb8d";
+const TOPIC = "https://ntfy.sh/sprintretro-q7k2m9x4vb8d" + (location.hash==="#test" ? "-test" : "");
 const Q = {
   q1:[{v:1,e:"😴",l:"Uykulu"},{v:2,e:"😕",l:"Zor başladı"},{v:3,e:"😐",l:"Sıradan"},{v:4,e:"🙂",l:"İyi"},{v:5,e:"😄",l:"Harika!"}],
   q2:[{v:1,e:"😫",l:"Tükenmiş"},{v:2,e:"😟",l:"Stresli"},{v:3,e:"😐",l:"Fena değil"},{v:4,e:"😊",l:"Mutlu"},{v:5,e:"🤩",l:"Süper!"}]
@@ -216,7 +216,7 @@ async function send(){
     if(!r.ok) throw new Error(r.status);
     ls.set("retro-voted","1");
     $("sending").textContent="Sonuçlar geliyor…";
-  }catch(e){ $("sending").textContent="Gönderilemedi 😕 internetini kontrol et."; }
+  }catch(e){ $("sending").textContent="Gönderilemedi 😕 ("+e.message+")"; return; }
   setTimeout(showResults,1300);
 }
 
@@ -225,7 +225,7 @@ function stop(){ if(timer) clearInterval(timer); timer=null; }
 
 async function load(){
   try{
-    const r=await fetch(TOPIC+"/json?poll=1&since=all");
+    const r=await fetch(TOPIC+"/json?poll=1&since=all",{cache:"no-store"});
     if(!r.ok) throw new Error(r.status);
     const last={};
     (await r.text()).split("\n").forEach(line=>{
@@ -236,7 +236,7 @@ async function load(){
       }catch(e){}
     });
     draw(Object.values(last)); $("err").classList.add("hidden");
-  }catch(e){ $("err").textContent="Sonuçlar alınamadı, tekrar deneniyor…"; $("err").classList.remove("hidden"); }
+  }catch(e){ $("err").textContent="Sonuçlar alınamadı ("+e.message+"), tekrar deneniyor…"; $("err").classList.remove("hidden"); }
 }
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
